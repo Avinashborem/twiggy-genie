@@ -1,0 +1,6 @@
+class AppError(Exception):
+    """An expected failure with a stable code that agents and tests can rely on."""
+
+    def __init__(self, code: str, message: str, status: int = 400):
+        super().__init__(f"{code}: {message}")
+        self.code, self.message, self.status = code, message, status
