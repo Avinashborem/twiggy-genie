@@ -109,6 +109,21 @@ def main():
     print("\n" + table)
     (ROOT / "evals" / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
     (ROOT / "evals" / "summary.md").write_text(table + "\n", encoding="utf-8")
+    write_to_readme(table, results, args.url)
+
+
+def write_to_readme(table, results, url):
+    """Put the latest results between the two markers in README.md."""
+    start, end = "<!-- evals:start -->", "<!-- evals:end -->"
+    path = ROOT / "README.md"
+    readme = path.read_text(encoding="utf-8")
+    if start not in readme or end not in readme:
+        return
+    failed = ", ".join(str(r["id"]) for r in results if not r["success"]) or "none"
+    block = (f"{start}\nRun on {time.strftime('%d %b %Y %H:%M')} against {url}.\n\n"
+             f"{table}\n\nFailed intents: {failed}. Details in `evals/results.json`.\n{end}")
+    head, _, rest = readme.partition(start)
+    path.write_text(head + block + rest.partition(end)[2], encoding="utf-8")
 
 
 if __name__ == "__main__":
