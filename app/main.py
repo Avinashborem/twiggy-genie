@@ -1,8 +1,9 @@
-"""One web service: REST under /api and MCP at /mcp."""
+"""One web service: the web app at /, REST under /api and MCP at /mcp."""
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from . import auth
 from .api import router
@@ -45,6 +46,11 @@ async def require_token_for_mcp(request: Request, call_next):
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/")
+def web_app():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 app.include_router(router)

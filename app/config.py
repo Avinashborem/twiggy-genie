@@ -11,3 +11,9 @@ TOKEN_TTL = timedelta(days=90)
 LARGE_ORDER_LIMIT = 2000  # rupees; above this the user is asked a second time
 AVG_SPEED_KMPH = 25       # used to turn distance into travel minutes
 MAX_QUANTITY = 50
+
+# Genie agent. Any OpenAI-compatible chat API with tool calling works (Gemini, Groq, OpenRouter).
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
+MCP_URL = os.getenv("MCP_URL", f"http://127.0.0.1:{os.getenv('PORT', '8000')}/mcp")

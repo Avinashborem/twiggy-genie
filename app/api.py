@@ -1,12 +1,14 @@
 """REST API: sign up, log in, profile, search, cart and orders."""
+import json
 import secrets
 
 from fastapi import APIRouter, Depends, Header
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import auth, schemas, services
+from . import auth, genie, schemas, services
 from .db import session_scope
 from .errors import AppError
 from .models import Order, User
@@ -163,3 +165,21 @@ def track(order_id: int, ctx=AUTHED):
 @router.post("/orders/{order_id}/cancel", response_model=schemas.OrderOut)
 def cancel(order_id: int, ctx=AUTHED):
     return services.cancel_order(*ctx, order_id)
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+
+
+@router.post("/chat")
+async def chat(body: ChatIn, authorization: str | None = Header(None)):
+    """One chat turn, streamed as server-sent events: tool_call, tool_result, reply or error."""
+    with session_scope() as db:
+        user = auth.user_for_header(db, authorization)
+    token = authorization.partition(" ")[2].strip()
+
+    async def events():
+        async for event in genie.chat(user, token, body.message):
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")

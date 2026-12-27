@@ -85,3 +85,10 @@ class Order(Base):
     eta_minutes: Mapped[int]
     placed_at: Mapped[datetime]
     cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class ChatState(Base):
+    __tablename__ = "chat_states"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    history: Mapped[list] = mapped_column(JSON, default=list)
+    pending: Mapped[dict | None] = mapped_column(JSON, default=None)  # preview waiting for "yes"

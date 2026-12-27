@@ -5,7 +5,7 @@ Food ordering for AI assistants over MCP, with guardrails enforced on the server
 ## Setup
 ```bash
 pip install -r requirements-dev.txt
-uvicorn app.main:app --reload      # creates and seeds the database on first start
+uvicorn app.main:app               # creates and seeds the database on first start
 pytest
 ```
 Settings are in `.env.example`. Set them as environment variables (use a Postgres `DATABASE_URL` in production).
@@ -24,13 +24,17 @@ Not created yet.
 ## Feature status
 | Feature | Status |
 |---|---|
-| M1 auth and profile | API done, no UI |
+| M1 auth and profile | Done |
 | M2 commerce API and order simulator | Done |
 | M3 MCP server | Done; not yet tried in Claude Desktop, Cursor or Inspector |
-| M4 Genie agent | Not started |
-| M5 guardrails | Done on the server; agent-side approval comes with Genie |
-| M6 evals | Not started |
+| M4 Genie agent | Built and tested with a scripted model; not yet run with a real LLM |
+| M5 guardrails | Done, on the server and in the agent |
+| M6 evals | Script written, not yet run |
+| G1 streaming | Tool calls stream live; reply text arrives in one piece |
 | Deployment | Not done |
+
+## Evals
+With the server running and `LLM_API_KEY` set: `python evals/run.py`. Results: not run yet.
 
 ## Assumptions
 - A profile without coordinates is placed at the centre of its city's restaurants.
@@ -40,3 +44,4 @@ Not created yet.
 
 ## AI usage log
 - 24 Dec: Claude analysed the dataset and wrote the first version of the backend, MCP server and tests.
+- 26 Dec: Claude wrote the Genie agent, web UI, eval script and their tests.
