@@ -57,6 +57,24 @@ async def call_tool(session: ClientSession, name: str, args: dict) -> tuple[bool
     return True, result.structuredContent
 
 
+def for_model(data: dict) -> str:
+    """A shorter copy of a tool result for the model, to stay inside small token limits.
+
+    The UI still receives the full result. Menus keep every orderable dish.
+    """
+    def dish(d: dict) -> dict:
+        keep = ("dish_id", "name", "price", "spice_level", "veg_type", "blocked_reason")
+        return {k: d[k] for k in keep if d.get(k) is not None}
+
+    if "restaurants" in data:
+        data = {**data, "restaurants": [
+            {**{k: r[k] for k in ("restaurant_id", "name", "cuisine", "rating", "eta_minutes")},
+             "dishes": [dish(d) for d in r["dishes"][:3]]} for r in data["restaurants"][:5]]}
+    elif "dishes" in data:
+        data = {**data, "dishes": [dish(d) for d in data["dishes"] if not d.get("blocked_reason")]}
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
 def describe_preview(preview: dict) -> str:
     """The cart the user approves is written by code from server data, not by the model."""
     cart = preview["cart"]
@@ -144,8 +162,8 @@ async def chat(user: User, token: str, message: str):
                 if not calls:
                     yield finish(answer.get("content") or "Sorry, could you rephrase that?")
                     return
-                # Kept exactly as received: some providers need extra fields sent back.
-                history.append(answer)
+                # Some providers need extra fields sent back, but Groq rejects its own reasoning field.
+                history.append({k: v for k, v in answer.items() if k not in ("reasoning", "reasoning_content")})
                 preview = None
                 for call in calls:
                     name = call["function"]["name"]
@@ -160,7 +178,7 @@ async def chat(user: User, token: str, message: str):
                         ok, data = await call_tool(session, name, args)
                     yield {"type": "tool_result", "name": name, "ok": ok, "result": data}
                     history.append({"role": "tool", "tool_call_id": call["id"],
-                                    "content": json.dumps(data, ensure_ascii=False)})
+                                    "content": for_model(data)})
                     if ok and name == "preview_order":
                         preview = data
                     elif ok and name == "add_to_cart":

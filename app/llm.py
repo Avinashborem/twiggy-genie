@@ -14,12 +14,17 @@ async def complete(messages: list[dict], tools: list[dict]) -> tuple[dict, dict]
     url = config.LLM_BASE_URL.rstrip("/") + "/chat/completions"
     body = {"model": config.LLM_MODEL, "messages": messages, "tools": tools}
     async with httpx.AsyncClient(timeout=60) as client:
-        for attempt in range(4):
+        for attempt in range(5):
             response = await client.post(url, json=body,
                                          headers={"Authorization": f"Bearer {config.LLM_API_KEY}"})
-            if response.status_code not in (429, 500, 502, 503) or attempt == 3:
+            if response.status_code not in (429, 500, 502, 503) or attempt == 4:
                 break
-            await asyncio.sleep(2 ** (attempt + 1))
+            # Free tiers say how long to wait; otherwise back off 2, 4, 8, 16 seconds.
+            try:
+                wait = float(response.headers["retry-after"])
+            except (KeyError, ValueError):
+                wait = 2 ** (attempt + 1)
+            await asyncio.sleep(min(wait, 60))
     if response.status_code != 200:
         raise AppError("LLM_ERROR", f"Model provider returned {response.status_code}: {response.text[:200]}", 502)
     data = response.json()
