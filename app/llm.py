@@ -13,10 +13,17 @@ async def complete(messages: list[dict], tools: list[dict]) -> tuple[dict, dict]
         raise AppError("LLM_NOT_CONFIGURED", "Set LLM_API_KEY on the server", 503)
     url = config.LLM_BASE_URL.rstrip("/") + "/chat/completions"
     body = {"model": config.LLM_MODEL, "messages": messages, "tools": tools}
-    async with httpx.AsyncClient(timeout=60) as client:
+    if config.LLM_REASONING_EFFORT:
+        body["reasoning_effort"] = config.LLM_REASONING_EFFORT
+    async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT_SECONDS) as client:
         for attempt in range(5):
-            response = await client.post(url, json=body,
-                                         headers={"Authorization": f"Bearer {config.LLM_API_KEY}"})
+            try:
+                response = await client.post(url, json=body,
+                                             headers={"Authorization": f"Bearer {config.LLM_API_KEY}"})
+            except httpx.TransportError as exc:  # timeout or dropped connection
+                if attempt >= 2:
+                    raise AppError("LLM_TIMEOUT", "The model is not responding. Please try again.", 504) from exc
+                continue
             if response.status_code not in (429, 500, 502, 503) or attempt == 4:
                 break
             # Free tiers say how long to wait; otherwise back off 2, 4, 8, 16 seconds.
